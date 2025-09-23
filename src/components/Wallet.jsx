@@ -1,102 +1,42 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import BackButton from "./BackButton";
+import React, { useState } from "react";
 import axios from "axios";
 
 function Wallet() {
-  const { id } = useParams();
-  const [wallet, setWallet] = useState(null);
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
 
-  // Fetch user and wallet info
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await fetch(`http://localhost:3001/users/${id}`);
-        const data = await res.json();
-        setUser(data);
-      } catch (err) {
-        console.error("Error fetching user:", err);
-      }
-    };
-
-    const fetchWallet = async () => {
-      try {
-        const res = await fetch(`http://localhost:3001/wallets?userId=${id}`);
-        const data = await res.json();
-        setWallet(data[0]);
-      } catch (err) {
-        console.error("Error fetching wallet:", err);
-      }
-    };
-
-    fetchUser();
-    fetchWallet();
-  }, [id]);
-
-  // Refresh wallet balance
-  const refreshWallet = async () => {
-    try {
-      const res = await fetch(`http://localhost:3001/wallets?userId=${id}`);
-      const data = await res.json();
-      setWallet(data[0]);
-    } catch (err) {
-      console.error("Error refreshing wallet:", err);
-    }
-  };
-
-  // Handle deposit via M-Pesa
-  const handleDeposit = async () => {
-    setLoading(true);
-    setMessage("");
-
+  const handlePayment = async () => {
     try {
       const response = await axios.post("http://localhost:5000/stk_push", {
-        phoneNumber: "254799944243", // <- Replace with your sandbox-registered number
-        amount: 10, // Example deposit
-        userId: id,
+        phoneNumber,
+        amount,
       });
-
-      // Display backend message
-      setMessage(response.data.message || "STK Push sent! Check your phone.");
-
-      // Wait a few seconds for callback to process, then refresh wallet
-      setTimeout(refreshWallet, 5000);
-    } catch (error) {
-      console.error("STK Push Error:", error.response?.data || error.message);
-
-      // Show detailed backend error if available
-      const errMsg =
-        error.response?.data?.details?.error ||
-        error.response?.data?.error ||
-        "Failed to send STK Push. Try again.";
-      setMessage(`❌ ${errMsg}`);
+      setMessage("✅ Payment request sent. Check your phone.");
+      console.log("STK Push Response:", response.data);
+    } catch (err) {
+      console.error("STK Push Error:", err.response?.data || err.message);
+      setMessage("❌ Payment request failed.");
     }
-
-    setLoading(false);
   };
 
   return (
     <div>
-      {user && <BackButton />}
-      <div className="content">
-        <h1>Wallet</h1>
-        {wallet ? (
-          <>
-            <p>
-              Your balance: <strong>KES {wallet.balance}</strong>
-            </p>
-            <button onClick={handleDeposit} disabled={loading}>
-              {loading ? "Processing..." : "Deposit via M-Pesa"}
-            </button>
-            {message && <p>{message}</p>}
-          </>
-        ) : (
-          <p>Loading wallet...</p>
-        )}
-      </div>
+      <h2>Wallet Payment</h2>
+      <input
+        type="text"
+        placeholder="Phone Number (e.g. 0712345678)"
+        value={phoneNumber}
+        onChange={(e) => setPhoneNumber(e.target.value)}
+      />
+      <input
+        type="number"
+        placeholder="Amount"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+      />
+      <button onClick={handlePayment}>Pay</button>
+      <p>{message}</p>
     </div>
   );
 }
